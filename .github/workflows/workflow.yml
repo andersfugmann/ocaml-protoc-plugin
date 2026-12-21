@@ -33,6 +33,8 @@ jobs:
 
       - name: Use OCaml ${{ matrix.ocaml-compiler }}
         uses: ocaml/setup-ocaml@ff66428f72b64472e749b22e0ad4dded4b2ddca6 # v3
+        env:
+          CC: ${{ matrix.ocaml-compiler == '4.11.0' && 'gcc -std=gnu17' || 'gcc' }}
         with:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
 
