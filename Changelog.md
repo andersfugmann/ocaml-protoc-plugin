@@ -1,3 +1,7 @@
+## 6.3.1: Unreleases
+- Fix json timestamp conversion to avoid float precision
+  problems. (#64/#65, thanks @vbmithr)
+
 ## 6.3.0: 2026-09-26
 - Add `package_service_name` to generated service modules, providing the
   complete protobuf service path directly (#49, thanks @Nymphium)

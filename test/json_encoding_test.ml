@@ -40,7 +40,10 @@ let%expect_test _ =
   Some (I.make ()) |> Test_lib.test_encode ~proto_file ~debug_json:true (module T);
   Some (I.make ~seconds:1709985346 ~nanos:5 ()) |> Test_lib.test_encode ~proto_file ~debug_json:true (module T);
   Some (I.make ~seconds:1709985346 ()) |> Test_lib.test_encode ~proto_file ~debug_json:true (module T);
+  Some (I.make ~seconds:1787479831 ~nanos:253228751 ()) |> Test_lib.test_encode ~proto_file ~debug_json:true (module T);
   Some (I.make ~nanos:5 ()) |> Test_lib.test_encode ~proto_file ~debug_json:true (module T);
+  Some (I.make ~seconds:(-1) ~nanos:999_999_999 ()) |> Test_lib.test_encode ~proto_file ~debug_json:true (module T);
+
   ();
   [%expect {|
     timestamp {
@@ -61,10 +64,23 @@ let%expect_test _ =
     Json: { "timestamp": "2024-03-09T11:55:46.000000000Z" }
     Ref:  { "timestamp": "2024-03-09T11:55:46Z" }
     timestamp {
+      seconds: 1787479831
+      nanos: 253228751
+    }
+    Json: { "timestamp": "2026-08-23T10:10:31.253228751Z" }
+    Ref:  { "timestamp": "2026-08-23T10:10:31.253228751Z" }
+    timestamp {
       nanos: 5
     }
     Json: { "timestamp": "1970-01-01T00:00:00.000000005Z" }
-    Ref:  { "timestamp": "1970-01-01T00:00:00.000000005Z" } |}]
+    Ref:  { "timestamp": "1970-01-01T00:00:00.000000005Z" }
+    timestamp {
+      seconds: -1
+      nanos: 999999999
+    }
+    Json: { "timestamp": "1969-12-31T23:59:59.999999999Z" }
+    Ref:  { "timestamp": "1969-12-31T23:59:59.999999999Z" }
+    |}]
 
 let%expect_test _ =
   let module T = Empty in
