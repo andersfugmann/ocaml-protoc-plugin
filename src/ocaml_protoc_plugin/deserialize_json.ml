@@ -119,9 +119,15 @@ let timestamp_of_json = function
       | Ok (t, _, _) -> t
       | Error _e -> value_error "google.protobuf.duration" (`String timestamp)
     in
-    let seconds = Ptime.to_float_s t |> Int64.of_float in
-    let nanos = Ptime.frac_s t |> Ptime.Span.to_float_s |> Float.mul 1_000_000_000.0 |> Int64.of_float in
-    (seconds, nanos)
+    let days, ps = Ptime.Span.to_d_ps (Ptime.to_span t) in
+    let open Int64 in
+    let seconds =
+      let days = mul (of_int days) 86_400L in
+      let secs = Int64.div ps 1_000_000_000_000L in
+      add days secs
+    in
+    let nanos = Int64.div (Int64.rem ps 1_000_000_000_000L) 1_000L  in
+    seconds, nanos
   | json -> value_error "google.protobuf.timestamp" json
 
 let%expect_test "google.protobuf.Timestamp" =

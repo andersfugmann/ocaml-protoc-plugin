@@ -94,25 +94,24 @@ let%expect_test "duration_to_json" =
     -1000.-123456 -> "-1000.000123456s" |}]
 
 let timestamp_to_json json =
-  let open Stdlib in
-  let open StdLabels in
+  let open Int64 in
   let seconds = get_key "seconds" ~f:Deserialize_json.to_int64 ~default:0L json in
   let nanos = get_key "nanos" ~f:Deserialize_json.to_int64 ~default:0L json in
-  let s1 = Ptime.Span.of_float_s (Int64.to_float seconds) |> Option.get in
-  let s2 = Ptime.Span.of_float_s (Int64.to_float nanos /. 1_000_000_000.0) |> Option.get in
-  let t =
-    Ptime.Span.add s1 s2
-    |> Ptime.of_span
-    |> Option.get
-   in
-  t
-  |> Ptime.to_rfc3339 ~frac_s:9
-  |> String.split_on_char ~sep:'-'
-  |> List.rev
-  |> List.tl
-  |> List.rev
-  |> String.concat ~sep:"-"
-  |> fun s -> `String (s^"Z")
+  let s_per_day = 86_400L in
+  let ns = 1_000_000_000L in
+  let ns_per_day = mul s_per_day ns in
+  let days = add (div seconds s_per_day) (div nanos ns_per_day) in
+  let ns = add (mul (rem seconds s_per_day) ns) (rem nanos ns_per_day) in
+  let days = add days (div ns ns_per_day) in
+  let ns = rem ns ns_per_day in
+  let days, ns =
+    match ns < 0L with
+    | true -> (pred days, add ns ns_per_day)
+    | false -> (days, ns)
+  in
+  match Ptime.of_span (Ptime.Span.v (to_int days, mul ns 1_000L)) with
+  | None -> value_error "google.protobuf.timestamp" json
+  | Some t -> `String (Ptime.to_rfc3339 ~tz_offset_s:0 ~frac_s:9 t)
 
 let%expect_test "timestamp_to_json" =
   let test seconds nanos =
@@ -123,12 +122,20 @@ let%expect_test "timestamp_to_json" =
   test "1709931283" (1_000_000_002/2);
   test "1709931283" 1_000_000_000;
   test "0" 1;
+  test "-1" 999_999_999;
+  test "-86400" 0;
+  test "-86401" 1_000_000_000;
+  test "-62135596800" 1;
   ();
   [%expect {|
     1709931283.0 -> "2024-03-08T20:54:43.000000000Z"
     1709931283.500000001 -> "2024-03-08T20:54:43.500000001Z"
     1709931283.1000000000 -> "2024-03-08T20:54:44.000000000Z"
-    0.1 -> "1970-01-01T00:00:00.000000001Z" |}]
+    0.1 -> "1970-01-01T00:00:00.000000001Z"
+    -1.999999999 -> "1969-12-31T23:59:59.999999999Z"
+    -86400.0 -> "1969-12-31T00:00:00.000000000Z"
+    -86401.1000000000 -> "1969-12-31T00:00:00.000000000Z"
+    -62135596800.1 -> "0001-01-01T00:00:00.000000001Z" |}]
 
 let wrapper_to_json json = get_key ~f:(fun id -> id) ~default:`Null "value" json
 
